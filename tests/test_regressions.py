@@ -1,7 +1,7 @@
 """Regression coverage for HTTP correctness, security and optimization."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
+from typing import Any, Callable
 
 import asyncio
 import gzip
@@ -10,7 +10,7 @@ from unittest.mock import patch
 import httpx
 import pytest
 from fastapi import FastAPI
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import Response
 from starlette.requests import Request
 from starlette.testclient import TestClient
 

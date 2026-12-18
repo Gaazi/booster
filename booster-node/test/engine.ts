@@ -10,4 +10,5 @@ const policyLocation = new URL(process.env.BOOSTER_NODE_ENTRY ? "./policy.js" : 
 const policy = await import(policyLocation) as typeof import("../src/policy.ts");
 export const {cacheVerdict} = policy;
 export const {booster, FastMemoryCache, CacheEntry, ResponseCompressor, FastMinifier, isStaticAsset,
-  FileInvalidationBus, LocalInvalidationBus, REASONS, loadSiteConfig, siteConfigFrom, optionsFrom} = api;
+  FileInvalidationBus, LocalInvalidationBus, REASONS, loadSiteConfig, siteConfigFrom, optionsFrom,
+  PluginRegistry, WorkingManager} = api;

@@ -1,7 +1,7 @@
 """Runtime Django regressions for public caching and private-response bypass."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
+from typing import Any
 
 import pytest
 

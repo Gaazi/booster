@@ -1,7 +1,7 @@
 """Real-socket verification of the nested-folder plugin and both local origins."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
+from typing import Any, Iterator
 
 import json
 from pathlib import Path

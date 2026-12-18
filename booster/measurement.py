@@ -6,7 +6,6 @@ only the standard library, so a consumer can run it on a server, a laptop or a
 phone without installing the extras.
 """
 
-import statistics
 import time
 import urllib.error
 import urllib.parse

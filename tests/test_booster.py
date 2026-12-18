@@ -1,9 +1,7 @@
 """Integration tests for RocketBooster ASGI middleware."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
 
-import pytest
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.testclient import TestClient

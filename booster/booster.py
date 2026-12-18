@@ -1,17 +1,15 @@
 """Conservative ASGI caching and compression for explicitly public responses."""
 
 import time
+from pathlib import Path
 from typing import Any, Callable
 
 from booster.asgi_response import ASGIResponseOptimizer, parse_headers, representation_headers
 from booster.http_policy import cached_response_age, request_cacheable
-from booster.cache import FastMemoryCache
-from booster.compressor import ResponseCompressor
-from booster.minifier import FastMinifier
-from booster.telemetry import TelemetryTracker
 from booster.cache_policy import CachePolicy
-from booster.invalidation import FULL_CLEAR, InvalidationBus
-from booster.bypass import BypassTracker
+from booster.invalidation import InvalidationBus, LocalInvalidationBus
+from booster.manager import WorkingConfig, WorkingManager
+from booster.plugins import PluginRegistry
 from booster.bypass import CREDENTIALS as BYPASS_CREDENTIALS
 from booster.bypass import METHOD as BYPASS_METHOD
 from booster.bypass import PERSONALIZED as BYPASS_PERSONALIZED
@@ -32,6 +30,9 @@ class RocketBooster:
                  max_cache_bytes: int = 64 * 1024 * 1024,
                  invalidation_bus: InvalidationBus | None = None,
                  allowed_vary: tuple[str, ...] = (),
+                 plugins: PluginRegistry | None = None,
+                 manager: WorkingManager | None = None,
+                 state_db_path: str | Path | None = None,
                  _instance: "RocketBooster | None" = None) -> None:
         """Initialize bounded caches or share the instance exposed by attach."""
         if _instance is not None:
@@ -39,19 +40,103 @@ class RocketBooster:
             self.app = app
             return
         self.app = app
-        self.cache = FastMemoryCache(max_items=max_cache_items, default_ttl=cache_ttl,
-                                     max_bytes=max_cache_bytes)
-        self.compressor = ResponseCompressor(min_size=min_compress_size)
-        self.minifier = FastMinifier()
-        self.telemetry = TelemetryTracker()
-        self.bypass = BypassTracker()
-        self.enable_minification = enable_minification
-        self.enable_compression = enable_compression
-        self.compress_dynamic = compress_dynamic
-        self.surgical_invalidation = surgical_invalidation
-        self.cache_policy = cache_policy or CachePolicy()
-        self.invalidation_bus = invalidation_bus
-        self.allowed_vary = tuple(field.lower() for field in allowed_vary)
+        if manager is not None:
+            self.manager = manager
+        else:
+            config = WorkingConfig(
+                cache_ttl=cache_ttl, max_cache_items=max_cache_items,
+                max_cache_bytes=max_cache_bytes, min_compress_size=min_compress_size,
+                enable_minification=enable_minification, enable_compression=enable_compression,
+                compress_dynamic=compress_dynamic, surgical_invalidation=surgical_invalidation,
+                allowed_vary=allowed_vary, state_db_path=state_db_path,
+            )
+            self.manager = WorkingManager(config=config, cache_policy=cache_policy,
+                                          registry=plugins, invalidation_bus=invalidation_bus)
+
+    @property
+    def cache(self) -> Any:
+        """Return the active cache plugin managed by WorkingManager."""
+        return self.manager.cache
+
+    @property
+    def compressor(self) -> Any:
+        """Return the active compressor plugin managed by WorkingManager."""
+        return self.manager.compressor
+
+    @property
+    def minifier(self) -> Any:
+        """Return the active minifier plugin managed by WorkingManager."""
+        return self.manager.minifier
+
+    @property
+    def telemetry(self) -> Any:
+        """Return the active telemetry plugin managed by WorkingManager."""
+        return self.manager.telemetry
+
+    @property
+    def bypass(self) -> Any:
+        """Return the bypass reason tracker managed by WorkingManager."""
+        return self.manager.bypass
+
+    @property
+    def cache_policy(self) -> CachePolicy:
+        """Return the active route selection policy."""
+        return self.manager.cache_policy
+
+    @property
+    def invalidation_bus(self) -> InvalidationBus | None:
+        """Return the active shared invalidation bus or None."""
+        return self.manager.invalidation_bus
+
+    @invalidation_bus.setter
+    def invalidation_bus(self, bus: InvalidationBus | None) -> None:
+        """Swap the invalidation bus plugin cleanly."""
+        self.manager.register_plugin("invalidation", bus or LocalInvalidationBus())
+
+    @property
+    def allowed_vary(self) -> tuple[str, ...]:
+        """Return normalized allowed Vary headers."""
+        return self.manager.allowed_vary
+
+    @property
+    def enable_minification(self) -> bool:
+        """Return whether minification is enabled."""
+        return self.manager.enable_minification
+
+    @enable_minification.setter
+    def enable_minification(self, value: bool) -> None:
+        """Update minification flag on the manager."""
+        self.manager.enable_minification = value
+
+    @property
+    def enable_compression(self) -> bool:
+        """Return whether compression is enabled."""
+        return self.manager.enable_compression
+
+    @enable_compression.setter
+    def enable_compression(self, value: bool) -> None:
+        """Update compression flag on the manager."""
+        self.manager.enable_compression = value
+
+    @property
+    def compress_dynamic(self) -> bool:
+        """Return whether dynamic response compression is enabled."""
+        return self.manager.compress_dynamic
+
+    @compress_dynamic.setter
+    def compress_dynamic(self, value: bool) -> None:
+        """Update dynamic compression flag on the manager."""
+        self.manager.compress_dynamic = value
+
+    @property
+    def surgical_invalidation(self) -> bool:
+        """Return whether path-prefix invalidation is active."""
+        return self.manager.surgical_invalidation
+
+    @surgical_invalidation.setter
+    def surgical_invalidation(self, value: bool) -> None:
+        """Update surgical invalidation mode on the manager."""
+        self.manager.surgical_invalidation = value
 
     @classmethod
     def attach(cls, app: Any, **kwargs: Any) -> "RocketBooster":
@@ -121,32 +206,19 @@ class RocketBooster:
 
     def _invalidate(self, path: str) -> None:
         """Keep full invalidation safe by default for cross-route dependencies."""
-        if self.surgical_invalidation:
-            self.cache.invalidate_path_prefix(path)
-            self.publish_invalidation(path)
-        else:
-            self.cache.clear()
-            self.publish_invalidation(FULL_CLEAR)
+        self.manager.invalidate(path)
 
     def publish_invalidation(self, prefix: str) -> None:
         """Tell the other workers that cached reads are no longer valid."""
-        if self.invalidation_bus is not None:
-            self.invalidation_bus.publish(prefix)
+        self.manager.publish_invalidation(prefix)
 
     def apply_pending_invalidations(self) -> None:
         """Apply the invalidation notices published by the other workers."""
-        if self.invalidation_bus is None:
-            return
-        for notice in self.invalidation_bus.drain():
-            if notice == FULL_CLEAR:
-                self.cache.clear()
-            else:
-                self.cache.invalidate_path_prefix(notice)
+        self.manager.sync_invalidations()
 
     def clear_cache(self) -> None:
         """Clear the local cache and tell the other workers to clear theirs."""
-        self.cache.clear()
-        self.publish_invalidation(FULL_CLEAR)
+        self.manager.clear()
 
     async def _handle_get(self, scope: dict[str, Any], receive: Callable, send: Callable,
                           path: str, headers: dict[str, str]) -> bool:
@@ -155,7 +227,7 @@ class RocketBooster:
         if cached is None:
             return False
         start = time.perf_counter()
-        if headers.get("if-none-match") == cached.etag:
+        if self.manager.match_etag(headers.get("if-none-match"), cached.etag):
             await self._send_304(send, cached)
             size, encoding, status = 0, None, 304
         else:
@@ -202,22 +274,4 @@ class RocketBooster:
 
     def get_status(self) -> dict[str, Any]:
         """Return a host-dashboard snapshot without credentials, URLs or payloads."""
-        from booster import __version__
-        metrics = self.telemetry.get_stats()
-        metrics.pop("recent_logs", None)
-        metrics["bypass_reasons"] = self.bypass.get_counts()
-        return {
-            "active": True, "version": __version__, "cache": self.cache.get_stats(),
-            "metrics": metrics,
-            "configuration": {
-                "cache_ttl_seconds": self.cache.default_ttl,
-                "include_paths": self.cache_policy.include_paths,
-                "exclude_paths": self.cache_policy.exclude_paths,
-                "compression": self.enable_compression,
-                "minification": self.enable_minification,
-                "dynamic_compression": self.compress_dynamic,
-                "surgical_invalidation": self.surgical_invalidation,
-                "invalidation": "shared" if self.invalidation_bus else "process",
-                "allowed_vary": list(self.allowed_vary),
-            },
-        }
+        return self.manager.status()

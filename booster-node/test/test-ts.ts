@@ -9,6 +9,7 @@ import "./parity.ts";
 import "./site-config.ts";
 import "./init.ts";
 import "./cli.ts";
+import "./manager.ts";
 
 test("FastMemoryCache - set, get, etag, and expiry", async () => {
   const cache = new FastMemoryCache(10, 0.05); // 50ms TTL

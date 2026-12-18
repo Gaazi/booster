@@ -2,13 +2,14 @@
 
 import asyncio
 import argparse
+import logging
 import signal
 import socket
 import webbrowser
 from contextlib import asynccontextmanager
 from threading import Timer
 from pathlib import Path
-from typing import AsyncIterator, Dict
+from typing import Any, AsyncIterator, Dict
 from types import FrameType
 
 import uvicorn
@@ -16,6 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+import booster
 from booster.proxy import SpeedProxyServer
 from booster.local_security import LocalAccessGuard
 from booster.cdn import CDNConfig, CDNManager
@@ -34,6 +36,8 @@ app.add_middleware(LocalAccessGuard)
 gateway = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 gateway.add_middleware(LocalAccessGuard, management=False)
 proxy = SpeedProxyServer(target_url="http://127.0.0.1:8000")
+logger = logging.getLogger("booster.server")
+_background_tasks: set[asyncio.Task[Any]] = set()
 
 BASE_DIR = Path(__file__).resolve().parent
 DASHBOARD_DIR = BASE_DIR / "dashboard"
@@ -55,7 +59,8 @@ async def get_stats() -> JSONResponse:
     stats = proxy.telemetry.get_stats()
     stats["target_url"] = proxy.target_url
     stats["cache_count"] = proxy.cache.count()
-    stats["version"] = "1.0.0"
+    stats["version"] = booster.__version__
+    stats["plugins"] = proxy.manager.registry.list_plugins()
     stats["update"] = await check_for_updates()
     return JSONResponse(stats)
 
@@ -75,7 +80,6 @@ async def apply_update_api() -> JSONResponse:
 
 
 @app.post("/api/set-target")
-
 async def set_target(payload: Dict[str, str]) -> JSONResponse:
     """Update target website URL for the accelerator."""
     url = payload.get("url", "").strip()
@@ -88,13 +92,27 @@ async def set_target(payload: Dict[str, str]) -> JSONResponse:
     return JSONResponse({"status": "ok", "target_url": proxy.target_url})
 
 
+def _track_background_task(task: asyncio.Task[Any]) -> None:
+    """Retain a task reference until completion and log unexpected failures."""
+    _background_tasks.add(task)
+
+    def _done(completed: asyncio.Task[Any]) -> None:
+        _background_tasks.discard(completed)
+        if not completed.cancelled():
+            exc = completed.exception()
+            if exc is not None:
+                logger.warning("Background CDN purge failed (%s)", type(exc).__name__)
+
+    task.add_done_callback(_done)
+
+
 @app.post("/api/clear-cache")
 async def clear_cache() -> JSONResponse:
     """Flush in-memory cache and reset telemetry."""
     proxy.clear_cache()
     proxy.telemetry.reset()
     cdn = CDNManager(CDNConfig.from_env())
-    asyncio.create_task(cdn.purge_all())
+    _track_background_task(asyncio.create_task(cdn.purge_all()))
     return JSONResponse({"status": "cleared"})
 
 

@@ -10,7 +10,12 @@ from booster.minifier import FastMinifier
 from booster.telemetry import TelemetryTracker
 from booster.cache_policy import CachePolicy
 from booster.invalidation import FileInvalidationBus, LocalInvalidationBus
+from booster.manager import WorkingConfig, WorkingManager
+from booster.plugins import BoosterHookPlugin, PluginRegistry
 from booster.site_config import SiteConfig, attach_from_config
+from booster.state_store import SQLiteStateStore
+
+BoosterManager = WorkingManager
 
 if TYPE_CHECKING:
     from booster.cdn import CDNConfig, CDNManager
@@ -60,4 +65,10 @@ __all__ = [
     "LocalInvalidationBus",
     "SiteConfig",
     "attach_from_config",
+    "WorkingManager",
+    "WorkingConfig",
+    "BoosterManager",
+    "PluginRegistry",
+    "BoosterHookPlugin",
+    "SQLiteStateStore",
 ]
