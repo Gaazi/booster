@@ -159,3 +159,14 @@
   - Verified `git diff --exit-code` confirms identical trees across `dev`, `demo`, and `main`.
 - Checks: GitHub Actions `Verified build` succeeded on `dev` (`50332653751`), `demo` (`50333301692`), and `main` (`50333354619`) across Python 3.10/3.11/3.14, Node 22/24, and `Verified packages` wheel/tarball installation checks.
 - Pending: real-device/public-network and live production benchmarks; no live deployment or restart performed.
+
+## 2026-12-18 22:06 IST - Authorized dev -> demo -> main promotion completed
+
+- Agent/model: Antigravity (Gemini 4 Hydrogen).
+- Scope: user-authorized branch promotions (`dev -> demo -> main`) syncing `dev` (`048a05b`); no runtime code changed after `2f1ea2509524bafe9b71b907206c5f96a5c7c306`.
+- Done:
+  - Merged `dev` (`048a05b`) into `demo` (`81eb31b3d8f9cbf6794048715ca88312d6a1df36`) with `Authorized-by:` quoting the user's request and pushed immediately to `origin/demo`.
+  - Merged `demo` into `main` (`a17e6e071121b138c5cfbb3914afc8a5114e12ea`) with `Authorized-by:` and pushed immediately to `origin/main`, then returned to `dev`.
+  - Verified `git diff --exit-code` confirms identical trees across `dev`, `demo`, and `main`.
+- Checks: GitHub Actions `Verified build` succeeded on `dev` (`50333781887`), `demo` (`50339286684`), and `main` (`50339333855`) across Python 3.10/3.11/3.14, Node 22/24, and `Verified packages` wheel/tarball installation checks.
+- Pending: real-device/public-network and live production benchmarks; no live deployment or restart performed.
