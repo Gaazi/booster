@@ -148,3 +148,14 @@
   - Cleared Windows read-only attributes blocking `manage_agents.py`, `tsc`, and `.pytest_cache`; moved 4 legacy `booster-node/src/*.js` files to `.trash/legacy-node-js/`; fixed all 39 `ruff` F401 issues; regenerated `CODEMAP.md` and `docs/index.html`.
 - Checks: `ruff check booster tests scripts examples` -> 0 errors; `python -m pytest -q` -> 267 passed (0 warnings); `npm run build --prefix booster-node` & `npm run check:types --prefix booster-node` -> passed; `node --test booster-node/test/test-ts.ts` -> 59 passed.
 - Pending: real-device/public-network and production benchmarks; CI verification on `dev`; no `demo`/`main` promotion or deployment performed.
+
+## 2026-12-18 21:35 IST - Authorized dev -> demo -> main promotion completed
+
+- Agent/model: Antigravity (Gemini 4 Hydrogen).
+- Scope: user-authorized branch promotions (`dev -> demo -> main`) and CI gate verification; no runtime code changed after `2f1ea2509524bafe9b71b907206c5f96a5c7c306`.
+- Done:
+  - Merged `dev` (`2f1ea2509524bafe9b71b907206c5f96a5c7c306`) into `demo` (`0ee084781c6fb3a112804fbd8450844318461588`) with `Authorized-by:` quoting the user's request and pushed immediately to `origin/demo`.
+  - Merged `demo` into `main` (`6822a9adbec1b1be81d0b5a27ea4c3c96b78349e`) with `Authorized-by:` and pushed immediately to `origin/main`, then returned to `dev`.
+  - Verified `git diff --exit-code` confirms identical trees across `dev`, `demo`, and `main`.
+- Checks: GitHub Actions `Verified build` succeeded on `dev` (`50332653751`), `demo` (`50333301692`), and `main` (`50333354619`) across Python 3.10/3.11/3.14, Node 22/24, and `Verified packages` wheel/tarball installation checks.
+- Pending: real-device/public-network and live production benchmarks; no live deployment or restart performed.

@@ -1,12 +1,11 @@
 # Project State
-Updated: 2026-12-18 21:28
+Updated: 2026-12-18 21:35
 ## Done
-- Synced shared agent master (`ecf679c4...`), cleared read-only file flags blocking `tsc` build and `pytest` cache, moved legacy `booster-node/src/*.js` leftovers to `.trash/`, and fixed all 39 `ruff` unused-import lint issues.
-- Built lightweight zero-dependency modular plugin architecture and central `WorkingManager`: `booster/plugins.py`, `booster/manager.py`, optional WAL-mode `booster/state_store.py`, and TypeScript parity in `booster-node/src/plugins.ts` and `booster-node/src/manager.ts`.
-- Wired `RocketBooster`, `DjangoRocketMiddleware`, `SpeedProxyServer`, and `booster-node` through `WorkingManager`; added RFC 9110 `If-None-Match` list/wildcard matching, `CachePolicy`/status/invalidation support in Django middleware, dynamic `booster.__version__` and tracked CDN purge tasks in `booster/server.py`, and `CODEMAP.md` refresh.
-- Verification on `dev`: `ruff check` passed (0 errors), Python `267 passed` (6 new tests in `tests/test_working_manager.py`, 0 warnings), TypeScript `build` + `check:types` passed, and Node `59 passed` (2 new tests in `booster-node/test/manager.ts`).
+- Implemented modular lightweight `PluginRegistry` + `WorkingManager` (Python `booster/plugins.py`, `booster/manager.py`, opt-in WAL `booster/state_store.py`; TypeScript `booster-node/src/plugins.ts`, `booster-node/src/manager.ts`) and fixed ETag `If-None-Match` lists, Django middleware parity, `server.py` version/CDN task tracking, `ruff` F401s, legacy `.js` cleanup, and read-only build flags (`dev` commit `2f1ea2509524bafe9b71b907206c5f96a5c7c306`).
+- Local & CI verification: `ruff check` 0 errors, Python `267 passed`, TypeScript `build` + `check:types` passed, Node `59 passed`.
+- Executed user-authorized promotions and pushed immediately: `dev -> demo` (`0ee084781c6fb3a112804fbd8450844318461588`) and `demo -> main` (`6822a9adbec1b1be81d0b5a27ea4c3c96b78349e`). Verified `dev`, `demo`, and `main` trees match (`git diff --exit-code`).
+- All release CI gates succeeded: `dev` (`50332653751`), `demo` (`50333301692`), and `main` (`50333354619`), including installed Python wheel and Node tarball `Verified packages` checks. Returned to `dev`.
 ## Pending
 - Physical-phone/public-network, real load-balancer/container-restart, network-filesystem, and live production benchmarks remain unproven.
-- `demo` and `main` remain at the earlier release checkpoint until an explicit promotion request.
 ## Next Step
-- Benchmark the updated `dev` engine on consuming host apps, verify CI on `dev`, and promote to `demo`/`main` only when explicitly requested.
+- Consume the verified `main` build (`6822a9adbec1b1be81d0b5a27ea4c3c96b78349e`) on target host apps and run real-device/network measurements. Further promotions or live deployments require a new explicit user request.
