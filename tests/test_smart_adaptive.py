@@ -1,11 +1,9 @@
 """Tests for Universal Smart Adaptive Booster capabilities."""
 
 from __future__ import annotations
-from typing import Any
 
-import pytest
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import Response
 from starlette.requests import Request
 from starlette.testclient import TestClient
 

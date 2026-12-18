@@ -1,7 +1,6 @@
 """Tests verifying the single Booster package and its public integration API."""
 
 from __future__ import annotations
-import inspect
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from starlette.testclient import TestClient

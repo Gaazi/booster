@@ -4,7 +4,7 @@ from typing import Any, Callable
 
 from booster.http_policy import (response_cacheable, request_cacheable, response_ttl,
                                  cache_directives, merge_vary, is_static_asset)
-from booster.bypass import ENCODED, RESPONSE_DIRECTIVE, STATUS, STORED, STREAMED, TOO_LARGE
+from booster.bypass import ENCODED, RESPONSE_DIRECTIVE, STATUS, STREAMED, TOO_LARGE
 
 
 def parse_headers(raw: list[tuple[bytes, bytes]]) -> dict[str, str]:
@@ -109,18 +109,19 @@ class ASGIResponseOptimizer:
         booster = self.booster
         request_headers = parse_headers(self.scope.get("headers", []))
         original = self.start.get("headers", [])
-        content_type = parse_headers(original).get("content-type", "text/plain")
-        body = booster.minifier.minify(raw_body, content_type) if booster.enable_minification else raw_body
-        key = booster.cache_key(self.scope, request_headers)
-        entry = booster.cache.set_if_current(self.generation, key, self.scope.get("path", "/"),
-                                             200, original, body, content_type,
-                                             response_ttl(parse_headers(original), booster.cache.default_ttl))
-        booster.bypass.record(STORED)
-        encoding = None
-        if booster.enable_compression:
-            body, encoding = booster.compressor.compress(body, content_type,
-                                                         request_headers.get("accept-encoding", ""))
-        headers = representation_headers(original, body, entry.etag if entry else None, encoding)
+        parsed = parse_headers(original)
+        content_type = parsed.get("content-type", "text/plain")
+        body, encoding, etag = booster.manager.optimize_public(
+            self.scope.get("path", "/"),
+            booster.cache_key(self.scope, request_headers),
+            self.generation,
+            original,
+            raw_body,
+            content_type,
+            request_headers.get("accept-encoding", ""),
+            response_ttl(parsed, booster.cache.default_ttl),
+        )
+        headers = representation_headers(original, body, etag, encoding)
         await self.send({**self.start, "headers": headers})
         await self.send({"type": "http.response.body", "body": body})
         booster.telemetry.record_request("GET", "[redacted]", 200, 0, False,
@@ -132,11 +133,9 @@ class ASGIResponseOptimizer:
         request_headers = parse_headers(self.scope.get("headers", []))
         original = self.start.get("headers", [])
         content_type = parse_headers(original).get("content-type", "text/plain")
-        body = booster.minifier.minify(raw_body, content_type) if booster.enable_minification else raw_body
-        encoding = None
-        if booster.enable_compression:
-            body, encoding = booster.compressor.compress(body, content_type,
-                                                         request_headers.get("accept-encoding", ""))
+        body, encoding = booster.manager.optimize_dynamic(
+            raw_body, content_type, request_headers.get("accept-encoding", "")
+        )
         headers = representation_headers(original, body, None, encoding)
         headers = [(key, value) for key, value in headers if key.lower() not in
                    {b"cdn-cache-control", b"surrogate-control"}]

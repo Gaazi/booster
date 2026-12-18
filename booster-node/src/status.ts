@@ -13,6 +13,7 @@ export interface StatusSnapshot {
     hitRatioPercent: number;
     bypassReasons: Record<string, number>;
   };
+  plugins?: Record<string, unknown>;
   configuration: {
     ttlSeconds: number;
     compressDynamic: boolean;
@@ -40,6 +41,7 @@ export function buildStatus(engine: EngineState): StatusSnapshot {
       hitRatioPercent: Math.round(ratio * 10) / 10,
       bypassReasons: engine.bypass.getCounts(),
     },
+    plugins: engine.registry ? engine.registry.listPlugins() : undefined,
     configuration: {
       ttlSeconds: engine.cache.defaultTTL,
       compressDynamic: engine.options.compressDynamic === true,

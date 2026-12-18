@@ -57,6 +57,9 @@ function storeBody(ctx: ResponseContext, body: Buffer): CacheEntry | null {
   ctx.res.setHeader("ETag", entry.etag);
   edgePolicy(ctx.res, ttl);
   ctx.engine.bypass.record(REASONS.STORED);
+  for (const hook of ctx.engine.registry?.hooks() ?? []) {
+    hook.onStore?.(ctx.path, 200, body.length);
+  }
   return entry;
 }
 

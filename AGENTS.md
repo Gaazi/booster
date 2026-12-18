@@ -3,7 +3,7 @@ Read `~/.agents/global-agent-rules/AGENTS.md` before project rules.
 Read `PROJECT_STATE.md` first. Update it after each completed task.
 This root `AGENTS.md` is the project master agent: the only project rule file.
 On first visit or a changed master, run `python ~/.agents/manage_agents.py project sync --repo <project-root>`.
-Shared master SHA256: `c256d235bba5f3b6c6a26c658cce72365885392a5ba7c7c3c58c4259baab6b52`.
+Shared master SHA256: `ecf679c4c6981d5d56fa0531e129c91d3f75f4cc945d5de6d8cfc278372eef91`.
 <!-- shared-agent:end -->
 
 # Project Instructions: Booster

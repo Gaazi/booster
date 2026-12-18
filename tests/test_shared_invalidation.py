@@ -10,7 +10,6 @@ from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-import pytest
 
 from booster import CachePolicy, FileInvalidationBus, RocketBooster
 

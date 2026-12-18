@@ -1,7 +1,6 @@
 """Unit tests for FastMinifier."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
 
 from booster.minifier import FastMinifier, minify_css, minify_html, minify_json
 

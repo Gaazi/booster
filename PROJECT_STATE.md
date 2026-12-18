@@ -1,14 +1,12 @@
 # Project State
-Updated: 2026-10-25 10:28
+Updated: 2026-12-18 21:28
 ## Done
-- Focused review checkpoint 447693df1cb87b45280eb8f67becda0a497c6fb0 and fixes d2d429b3ce12de4d54396662f00a5b10bfbd69e0. Fixed peer generation/rotation races, bus configuration loss and local-bus crashes, malformed settings, Age handling, generated literals and Node measurement. Evidence: docs/REVIEW_2026-10-25.md.
-- Versions: Python 1.0.4.dev1 and Node 1.0.1. Python/Node use a generation-tagged JSON journal with a bounded directory lock; actual concurrent publishers and two Python worker processes were checked. All participating workers must upgrade together.
-- Local release gate: 261 Python tests and 57 TypeScript tests passed, plus build/types, syntax/audit, pip check and npm audit (0 reported findings). Workflow-only follow-up: 34 pipeline tests passed; c8f6743bce15ebbed34275a5cccf65d232b7bd95 enabled main builds and explicit Node 24 for cross-runtime tests.
-- Executed the user-authorized dev -> demo -> main sequence, immediately pushing each merge. Demo merge c8ae544d9429071be992f841dc4d974a895c65b1 and main merge 4bb209fcf667c602a37cc21679897b7e1f0e17e5 record the exact user instruction. Verified main and demo trees are identical.
-- All release CI gates succeeded: dev 40163457842, demo 40163556974, main 40163667313. Each verified compressed distributions and installed packages. Downloaded build/release-40163667313/booster-4bb209fcf667c602a37cc21679897b7e1f0e17e5.zip and verified its manifest/commit/SHA-256 checksums locally.
-- Returned to dev. This final state/log commit records the release only; it changes no runtime code and is not another promotion. No consuming website, live service or production restart was changed.
+- Synced shared agent master (`ecf679c4...`), cleared read-only file flags blocking `tsc` build and `pytest` cache, moved legacy `booster-node/src/*.js` leftovers to `.trash/`, and fixed all 39 `ruff` unused-import lint issues.
+- Built lightweight zero-dependency modular plugin architecture and central `WorkingManager`: `booster/plugins.py`, `booster/manager.py`, optional WAL-mode `booster/state_store.py`, and TypeScript parity in `booster-node/src/plugins.ts` and `booster-node/src/manager.ts`.
+- Wired `RocketBooster`, `DjangoRocketMiddleware`, `SpeedProxyServer`, and `booster-node` through `WorkingManager`; added RFC 9110 `If-None-Match` list/wildcard matching, `CachePolicy`/status/invalidation support in Django middleware, dynamic `booster.__version__` and tracked CDN purge tasks in `booster/server.py`, and `CODEMAP.md` refresh.
+- Verification on `dev`: `ruff check` passed (0 errors), Python `267 passed` (6 new tests in `tests/test_working_manager.py`, 0 warnings), TypeScript `build` + `check:types` passed, and Node `59 passed` (2 new tests in `booster-node/test/manager.ts`).
 ## Pending
-- Physical-phone/public-network, real load-balancer/container-restart, network-filesystem and production validation remain unproven. File bus supports one local filesystem only; mixed journal versions are unsupported and a crashed lock owner requires operator recovery.
-- Existing nonfatal Starlette/module-detection warnings remain. Main is a verified branch/build checkpoint, not proof of universal framework compatibility or live performance.
+- Physical-phone/public-network, real load-balancer/container-restart, network-filesystem, and live production benchmarks remain unproven.
+- `demo` and `main` remain at the earlier release checkpoint until an explicit promotion request.
 ## Next Step
-- Consume the verified main build deliberately and run the host conformance checklist plus real-device/network measurements. Further branch promotions or production changes require a new explicit user request.
+- Benchmark the updated `dev` engine on consuming host apps, verify CI on `dev`, and promote to `demo`/`main` only when explicitly requested.

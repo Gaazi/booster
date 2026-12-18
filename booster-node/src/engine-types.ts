@@ -1,9 +1,8 @@
 /** Shared types for the conservative HTTP middleware. */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { FastMemoryCache } from "./cache.ts";
-import type { ResponseCompressor } from "./compressor.ts";
 import type { BypassTracker } from "./bypass.ts";
 import type { InvalidationBus } from "./invalidation.ts";
+import type { BoosterHookPlugin, CachePlugin, CompressorPlugin, MinifierPlugin, PluginRegistry } from "./plugins.ts";
 import type { StatusSnapshot } from "./status.ts";
 
 export interface BoosterOptions {
@@ -16,6 +15,8 @@ export interface BoosterOptions {
   includePaths?: string[] | null;
   excludePaths?: string[];
   allowedVary?: string[];
+  plugins?: PluginRegistry;
+  hooks?: BoosterHookPlugin[];
 }
 
 export type BoosterRequest = IncomingMessage & {
@@ -33,14 +34,16 @@ export interface EngineCounters {
   cacheMisses: number;
 }
 export interface EngineState {
-  cache: FastMemoryCache;
-  compressor: ResponseCompressor;
+  cache: CachePlugin;
+  compressor: CompressorPlugin;
+  minifier?: MinifierPlugin;
   options: BoosterOptions;
   generation: number;
   bus: InvalidationBus;
   sharedInvalidation: boolean;
   bypass: BypassTracker;
   counters: EngineCounters;
+  registry?: PluginRegistry;
 }
 export interface ResponseContext {
   engine: EngineState;

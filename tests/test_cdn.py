@@ -1,7 +1,7 @@
 """Unit tests for multi-CDN integration."""
 
 import pytest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 from booster.cdn import CDNConfig, CDNManager
 
 

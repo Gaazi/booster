@@ -1,6 +1,6 @@
 """Run the documented conformance checklist against the example host application."""
 
-from examples.host_app import app, engine, request
+from examples.host_app import engine, request
 
 PUBLIC_PATH = "/static/app.v1.css"
 PRIVATE_PATH = "/account"
