@@ -12,13 +12,11 @@ from starlette.responses import Response
 
 from booster.asgi_response import parse_headers, representation_headers
 from booster.http_policy import filtered_headers, request_cacheable, response_cacheable
-from booster.cache import FastMemoryCache
-from booster.compressor import ResponseCompressor
-from booster.minifier import FastMinifier
-from booster.telemetry import TelemetryTracker
 from booster.local_security import validate_target
 from booster.proxy_transport import BodyTooLarge, outgoing_headers, request_body, upstream_body
-from booster.invalidation import FULL_CLEAR, InvalidationBus
+from booster.invalidation import FULL_CLEAR, InvalidationBus, LocalInvalidationBus
+from booster.manager import WorkingConfig, WorkingManager
+from booster.plugins import PluginRegistry
 
 logger = logging.getLogger("booster.proxy")
 
@@ -36,17 +34,56 @@ class SpeedProxyServer:
 
     def __init__(self, target_url: str = "http://127.0.0.1:8000",
                  invalidation_bus: InvalidationBus | None = None,
-                 allowed_vary: tuple[str, ...] = ()) -> None:
-        """Initialize a trusted target and resource limits."""
+                 allowed_vary: tuple[str, ...] = (),
+                 plugins: PluginRegistry | None = None,
+                 manager: WorkingManager | None = None) -> None:
+        """Initialize a trusted target and modular WorkingManager."""
         self.target_url = validate_target(target_url)
-        self.cache = FastMemoryCache(max_items=2000, default_ttl=300.0)
-        self.compressor = ResponseCompressor(min_size=256)
-        self.minifier = FastMinifier()
-        self.telemetry = TelemetryTracker()
-        self.invalidation_bus = invalidation_bus
-        self.allowed_vary = tuple(field.lower() for field in allowed_vary)
+        if manager is not None:
+            self.manager = manager
+        else:
+            config = WorkingConfig(
+                cache_ttl=300.0, max_cache_items=2000,
+                min_compress_size=256, allowed_vary=allowed_vary,
+            )
+            self.manager = WorkingManager(config=config, registry=plugins, invalidation_bus=invalidation_bus)
         self._client: httpx.AsyncClient | None = None
         self._requests = asyncio.Semaphore(16)
+
+    @property
+    def cache(self) -> Any:
+        """Return the active cache plugin."""
+        return self.manager.cache
+
+    @property
+    def compressor(self) -> Any:
+        """Return the active compressor plugin."""
+        return self.manager.compressor
+
+    @property
+    def minifier(self) -> Any:
+        """Return the active minifier plugin."""
+        return self.manager.minifier
+
+    @property
+    def telemetry(self) -> Any:
+        """Return the active telemetry plugin."""
+        return self.manager.telemetry
+
+    @property
+    def invalidation_bus(self) -> InvalidationBus | None:
+        """Return the active shared invalidation bus or None."""
+        return self.manager.invalidation_bus
+
+    @invalidation_bus.setter
+    def invalidation_bus(self, bus: InvalidationBus | None) -> None:
+        """Swap the invalidation bus plugin cleanly."""
+        self.manager.register_plugin("invalidation", bus or LocalInvalidationBus())
+
+    @property
+    def allowed_vary(self) -> tuple[str, ...]:
+        """Return normalized allowed Vary headers."""
+        return self.manager.allowed_vary
 
     def get_client(self) -> httpx.AsyncClient:
         """Reuse connections without environment proxies or a shared cookie jar."""
@@ -93,30 +130,22 @@ class SpeedProxyServer:
 
     def publish_invalidation(self, prefix: str) -> None:
         """Tell the other workers that cached reads are no longer valid."""
-        if self.invalidation_bus is not None:
-            self.invalidation_bus.publish(prefix)
+        self.manager.publish_invalidation(prefix)
 
     def apply_pending_invalidations(self) -> None:
         """Apply the invalidation notices published by the other workers."""
-        if self.invalidation_bus is None:
-            return
-        for notice in self.invalidation_bus.drain():
-            if notice == FULL_CLEAR:
-                self.cache.clear()
-            else:
-                self.cache.invalidate_path_prefix(notice)
+        self.manager.sync_invalidations()
 
     def clear_cache(self) -> None:
         """Clear the local cache and tell the other workers to clear theirs."""
-        self.cache.clear()
-        self.publish_invalidation(FULL_CLEAR)
+        self.manager.clear()
 
     def _check_cache(self, request: Request, path: str, query: bytes) -> Response | None:
         """Serve a public representation with the same validators on miss and hit."""
         cached = self.cache.get(self._key(request, path, query))
         if cached is None:
             return None
-        if request.headers.get("if-none-match") == cached.etag:
+        if self.manager.match_etag(request.headers.get("if-none-match"), cached.etag):
             return Response(status_code=304, headers={"etag": cached.etag, "vary": "Accept-Encoding",
                                                       "cache-control": "public"})
         body, encoding = self.compressor.compress(cached.body, cached.content_type,

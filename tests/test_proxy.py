@@ -1,9 +1,7 @@
 """Integration tests for SpeedProxyServer and dashboard endpoints."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
 
-import pytest
 from fastapi.testclient import TestClient
 from run import app, proxy
 

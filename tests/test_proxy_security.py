@@ -1,7 +1,7 @@
 """Proxy transport regressions for isolation, streaming and invalidation races."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
+from typing import Any, AsyncIterator
 
 import asyncio
 import gzip

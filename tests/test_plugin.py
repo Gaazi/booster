@@ -1,7 +1,7 @@
 """One-click setup regressions for nested folders, reuse and failed installations."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
+from typing import Any
 
 import subprocess
 from pathlib import Path

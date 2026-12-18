@@ -4,13 +4,13 @@ Generated with `python refresh_docs.py`.
 
 ## booster/__init__.py
 
-- `__getattr__` (line 33): Load optional integrations only when requested, preserving public exports.
+- `__getattr__` (line 38): Load optional integrations only when requested, preserving public exports.
 
 ## booster/asgi_response.py
 
 - `parse_headers` (line 10): Combine repeated fields so restrictive cache directives cannot be hidden.
 - `ASGIResponseOptimizer` (line 20): Capture one bounded response and optimize public or dynamic representations.
-- `representation_headers` (line 150): Replace length, validators and negotiation fields after changing a body.
+- `representation_headers` (line 149): Replace length, validators and negotiation fields after changing a body.
 - `__init__` (line 23): Keep request state separate from the shared middleware instance.
 - `__call__` (line 33): Forward streams and extensions immediately, optimizing a single body.
 - `_start_response` (line 50): Decide eligibility once using both request and response privacy rules.
@@ -18,27 +18,44 @@ Generated with `python refresh_docs.py`.
 - `_collect_body` (line 78): Buffer bounded public static files while forwarding dynamic streams promptly.
 - `_record_body_reason` (line 98): Explain why an eligible response body was not buffered.
 - `_optimized_cacheable` (line 107): Minify and compress public bytes, preserving unrelated response fields.
-- `_optimized_dynamic` (line 129): Compress private dynamic bytes without storing in shared cache.
+- `_optimized_dynamic` (line 130): Compress private dynamic bytes without storing in shared cache.
 
 ## booster/booster.py
 
-- `RocketBooster` (line 24): Accelerate public and static responses and adaptively optimize dynamic traffic.
-- `__init__` (line 27): Initialize bounded caches or share the instance exposed by attach.
-- `attach` (line 57): Register middleware and expose the cache actually serving the app.
-- `cache_key` (line 65): Isolate representations by scheme, host, path and query.
-- `__call__` (line 72): Accelerate static and public reads, optimize dynamic responses, and handle mutations.
-- `_bypass_reason` (line 102): Explain why this request may not use the shared cache.
-- `_handle_mutation` (line 112): Invalidate before and after writes, including failed or concurrent writes.
-- `_invalidate` (line 122): Keep full invalidation safe by default for cross-route dependencies.
-- `publish_invalidation` (line 131): Tell the other workers that cached reads are no longer valid.
-- `apply_pending_invalidations` (line 136): Apply the invalidation notices published by the other workers.
-- `clear_cache` (line 146): Clear the local cache and tell the other workers to clear theirs.
-- `_handle_get` (line 151): Serve a public cached representation or its conditional response.
-- `_send_304` (line 176): Retain origin cache and security headers on conditional cache hits.
-- `_age_value` (line 186): Report the origin age plus the time the entry spent in this cache.
-- `_send_cached` (line 190): Send cached content with validators matching the transformed bytes.
-- `_passthrough_and_cache` (line 198): Optimize a bounded response while respecting ASGI streaming semantics.
-- `get_status` (line 203): Return a host-dashboard snapshot without credentials, URLs or payloads.
+- `RocketBooster` (line 22): Accelerate public and static responses and adaptively optimize dynamic traffic.
+- `__init__` (line 25): Initialize bounded caches or share the instance exposed by attach.
+- `cache` (line 57): Return the active cache plugin managed by WorkingManager.
+- `compressor` (line 62): Return the active compressor plugin managed by WorkingManager.
+- `minifier` (line 67): Return the active minifier plugin managed by WorkingManager.
+- `telemetry` (line 72): Return the active telemetry plugin managed by WorkingManager.
+- `bypass` (line 77): Return the bypass reason tracker managed by WorkingManager.
+- `cache_policy` (line 82): Return the active route selection policy.
+- `invalidation_bus` (line 87): Return the active shared invalidation bus or None.
+- `invalidation_bus` (line 92): Swap the invalidation bus plugin cleanly.
+- `allowed_vary` (line 97): Return normalized allowed Vary headers.
+- `enable_minification` (line 102): Return whether minification is enabled.
+- `enable_minification` (line 107): Update minification flag on the manager.
+- `enable_compression` (line 112): Return whether compression is enabled.
+- `enable_compression` (line 117): Update compression flag on the manager.
+- `compress_dynamic` (line 122): Return whether dynamic response compression is enabled.
+- `compress_dynamic` (line 127): Update dynamic compression flag on the manager.
+- `surgical_invalidation` (line 132): Return whether path-prefix invalidation is active.
+- `surgical_invalidation` (line 137): Update surgical invalidation mode on the manager.
+- `attach` (line 142): Register middleware and expose the cache actually serving the app.
+- `cache_key` (line 150): Isolate representations by scheme, host, path and query.
+- `__call__` (line 157): Accelerate static and public reads, optimize dynamic responses, and handle mutations.
+- `_bypass_reason` (line 187): Explain why this request may not use the shared cache.
+- `_handle_mutation` (line 197): Invalidate before and after writes, including failed or concurrent writes.
+- `_invalidate` (line 207): Keep full invalidation safe by default for cross-route dependencies.
+- `publish_invalidation` (line 211): Tell the other workers that cached reads are no longer valid.
+- `apply_pending_invalidations` (line 215): Apply the invalidation notices published by the other workers.
+- `clear_cache` (line 219): Clear the local cache and tell the other workers to clear theirs.
+- `_handle_get` (line 223): Serve a public cached representation or its conditional response.
+- `_send_304` (line 248): Retain origin cache and security headers on conditional cache hits.
+- `_age_value` (line 258): Report the origin age plus the time the entry spent in this cache.
+- `_send_cached` (line 262): Send cached content with validators matching the transformed bytes.
+- `_passthrough_and_cache` (line 270): Optimize a bounded response while respecting ASGI streaming semantics.
+- `get_status` (line 275): Return a host-dashboard snapshot without credentials, URLs or payloads.
 
 ## booster/bypass.py
 
@@ -106,11 +123,21 @@ Generated with `python refresh_docs.py`.
 
 ## booster/django_support.py
 
-- `DjangoRocketMiddleware` (line 13): Cache only explicitly public, bounded and non-streaming Django responses.
-- `__init__` (line 16): Initialize the downstream callable and bounded optimization services.
-- `__call__` (line 25): Bypass personalized requests and invalidate derived reads around writes.
-- `_cached_response` (line 48): Restore headers with a length matching the cached representation.
-- `_store_response` (line 60): Cache only a public response and correct validators after minification.
+- `DjangoRocketMiddleware` (line 14): Cache only explicitly public, bounded and non-streaming Django responses.
+- `__init__` (line 17): Initialize the downstream callable and modular WorkingManager.
+- `cache` (line 50): Return the active cache plugin.
+- `compressor` (line 55): Return the active compressor plugin.
+- `minifier` (line 60): Return the active minifier plugin.
+- `telemetry` (line 65): Return the active telemetry plugin.
+- `bypass` (line 70): Return the bypass reason tracker.
+- `allowed_vary` (line 75): Return normalized allowed Vary headers.
+- `invalidation_bus` (line 80): Return the active shared invalidation bus or None.
+- `invalidation_bus` (line 85): Swap the invalidation bus plugin cleanly.
+- `get_status` (line 89): Return an operator snapshot without credentials, URLs, or payloads.
+- `clear_cache` (line 93): Clear cached responses and notify peer workers.
+- `__call__` (line 97): Bypass personalized requests and invalidate derived reads around writes.
+- `_cached_response` (line 134): Restore headers with a length matching the cached representation.
+- `_store_response` (line 154): Cache only a public response and correct validators after minification.
 
 ## booster/doctor.py
 
@@ -167,16 +194,41 @@ Generated with `python refresh_docs.py`.
 - `_error` (line 66): Return the precise failed local browser access boundary.
 - `secure_send` (line 55): Make management responses private and prevent framing or sniffing.
 
+## booster/manager.py
+
+- `match_if_none_match` (line 20): Compare RFC 9110 If-None-Match header candidates against an entity tag.
+- `WorkingConfig` (line 33): Typed configuration for WorkingManager defaults.
+- `WorkingManager` (line 48): Coordinate modular cache, minifier, compressor, invalidation, and telemetry plugins.
+- `__init__` (line 51): Initialize WorkingManager with zero-dependency default plugins unless overridden.
+- `_ensure_default_plugins` (line 73): Populate default lightweight plugins only for slots left unregistered.
+- `cache` (line 100): Return the active cache plugin.
+- `compressor` (line 105): Return the active compressor plugin.
+- `minifier` (line 110): Return the active minifier plugin.
+- `telemetry` (line 115): Return the active telemetry plugin.
+- `invalidation_bus` (line 120): Return the configured shared invalidation bus, or None when process-local.
+- `register_plugin` (line 125): Swap an active role plugin at runtime or setup time.
+- `add_hook` (line 131): Attach an optional lifecycle hook plugin.
+- `sync_invalidations` (line 135): Drain peer notices from the invalidation plugin and apply them locally.
+- `publish_invalidation` (line 147): Publish an invalidation scope to peer workers when shared bus is active.
+- `invalidate` (line 153): Invalidate local cache and notify peers and lifecycle hooks.
+- `clear` (line 166): Flush local cache, notify peers, and trigger invalidation hooks.
+- `optimize_public` (line 174): Minify, store in cache plugin, run store hooks, and compress for client.
+- `optimize_dynamic` (line 201): Minify and compress dynamic responses without storing in shared cache.
+- `match_etag` (line 210): Compare conditional If-None-Match header against cached entity tag.
+- `_notify_store` (line 214): Invoke registered store hooks.
+- `_notify_invalidate` (line 220): Invoke registered invalidation hooks.
+- `status` (line 226): Return a redacted operator snapshot with active plugins and telemetry.
+
 ## booster/measurement.py
 
-- `_headers` (line 23): Lowercase the response headers for the engine's policy rules.
-- `fetch_once` (line 28): Fetch the URL once and return its status, headers, size and duration.
-- `percentile` (line 40): Return one percentile of the measured durations.
-- `cache_verdict` (line 49): Explain whether the engine could store this response and for how long.
-- `measure` (line 62): Measure one URL repeatedly and return a structured report.
-- `hosting_hint` (line 86): Explain a refusal that an upstream proxy may have caused.
-- `format_report` (line 103): Render the report as a short operator-friendly text block.
-- `measure_or_error` (line 122): Measure the URL and return None when it cannot be reached.
+- `_headers` (line 22): Lowercase the response headers for the engine's policy rules.
+- `fetch_once` (line 27): Fetch the URL once and return its status, headers, size and duration.
+- `percentile` (line 39): Return one percentile of the measured durations.
+- `cache_verdict` (line 48): Explain whether the engine could store this response and for how long.
+- `measure` (line 61): Measure one URL repeatedly and return a structured report.
+- `hosting_hint` (line 85): Explain a refusal that an upstream proxy may have caused.
+- `format_report` (line 102): Render the report as a short operator-friendly text block.
+- `measure_or_error` (line 121): Measure the URL and return None when it cannot be reached.
 
 ## booster/minifier.py
 
@@ -186,23 +238,62 @@ Generated with `python refresh_docs.py`.
 - `FastMinifier` (line 28): Optimize UTF-8 JSON while preserving all other content byte for byte.
 - `minify` (line 32): Remove only insignificant JSON whitespace from explicitly UTF-8 content.
 
+## booster/plugins.py
+
+- `CachePlugin` (line 9): Contract for bounded in-memory or custom response cache backends.
+- `MinifierPlugin` (line 46): Contract for conservative payload minifiers.
+- `CompressorPlugin` (line 54): Contract for negotiated response compressors.
+- `TelemetryPlugin` (line 65): Contract for request telemetry collectors.
+- `BoosterHookPlugin` (line 81): Optional lifecycle hook plugin for store and invalidation events.
+- `PluginRegistry` (line 96): Lightweight registry for swappable Booster plugins and lifecycle hooks.
+- `make_key` (line 16): Compute a collision-safe representation key.
+- `get` (line 19): Return a fresh cached entry or None.
+- `set` (line 22): Store an entry within configured budgets.
+- `set_if_current` (line 26): Store only if no invalidation occurred since generation.
+- `delete` (line 29): Remove a single cached entry.
+- `invalidate_path_prefix` (line 32): Invalidate entries matching path prefix.
+- `clear` (line 35): Clear all entries and advance generation.
+- `count` (line 38): Return active entry count.
+- `get_stats` (line 41): Return bounded memory counters.
+- `minify` (line 49): Minify content bytes safely according to content_type.
+- `compress` (line 59): Compress eligible payloads and return (bytes, encoding).
+- `record_request` (line 68): Record one processed request.
+- `get_stats` (line 73): Return aggregate telemetry metrics.
+- `reset` (line 76): Reset telemetry counters.
+- `on_store` (line 86): Observe a response stored in cache.
+- `on_invalidate` (line 89): Observe a cache invalidation scope.
+- `__init__` (line 99): Initialize empty plugin slots and ordered lifecycle hooks.
+- `register` (line 104): Register or swap a plugin for a core role.
+- `get` (line 115): Return the registered plugin for role or None.
+- `add_hook` (line 120): Attach a named lifecycle hook plugin, replacing any duplicate name.
+- `remove_hook` (line 128): Detach a lifecycle hook plugin by name.
+- `hooks` (line 134): Return registered lifecycle hooks in execution order.
+- `list_plugins` (line 138): Expose safe active plugin names without leaking configuration data.
+
 ## booster/proxy.py
 
-- `RejectCookies` (line 26): Never retain upstream credentials in a shared connection pool.
-- `SpeedProxyServer` (line 34): Accelerate public origin responses without retaining personalized bodies.
-- `set_ok` (line 29): Reject every upstream cookie; clients manage their own cookie state.
-- `__init__` (line 37): Initialize a trusted target and resource limits.
-- `get_client` (line 51): Reuse connections without environment proxies or a shared cookie jar.
-- `set_target` (line 60): Validate a new origin and invalidate pending and stored representations.
-- `_key` (line 66): Keep scheme, host and encoded path representations separate.
-- `handle_request` (line 72): Route requests and invalidate all derived reads around mutations.
-- `publish_invalidation` (line 94): Tell the other workers that cached reads are no longer valid.
-- `apply_pending_invalidations` (line 99): Apply the invalidation notices published by the other workers.
-- `clear_cache` (line 109): Clear the local cache and tell the other workers to clear theirs.
-- `_check_cache` (line 114): Serve a public representation with the same validators on miss and hit.
-- `_fetch_and_cache` (line 130): Fetch one raw origin response with upload and buffering limits.
-- `_prepare_response` (line 158): Transform only explicitly public responses and preserve repeated headers.
-- `close` (line 177): Release upstream pooled connections on shutdown.
+- `RejectCookies` (line 24): Never retain upstream credentials in a shared connection pool.
+- `SpeedProxyServer` (line 32): Accelerate public origin responses without retaining personalized bodies.
+- `set_ok` (line 27): Reject every upstream cookie; clients manage their own cookie state.
+- `__init__` (line 35): Initialize a trusted target and modular WorkingManager.
+- `cache` (line 54): Return the active cache plugin.
+- `compressor` (line 59): Return the active compressor plugin.
+- `minifier` (line 64): Return the active minifier plugin.
+- `telemetry` (line 69): Return the active telemetry plugin.
+- `invalidation_bus` (line 74): Return the active shared invalidation bus or None.
+- `invalidation_bus` (line 79): Swap the invalidation bus plugin cleanly.
+- `allowed_vary` (line 84): Return normalized allowed Vary headers.
+- `get_client` (line 88): Reuse connections without environment proxies or a shared cookie jar.
+- `set_target` (line 97): Validate a new origin and invalidate pending and stored representations.
+- `_key` (line 103): Keep scheme, host and encoded path representations separate.
+- `handle_request` (line 109): Route requests and invalidate all derived reads around mutations.
+- `publish_invalidation` (line 131): Tell the other workers that cached reads are no longer valid.
+- `apply_pending_invalidations` (line 135): Apply the invalidation notices published by the other workers.
+- `clear_cache` (line 139): Clear the local cache and tell the other workers to clear theirs.
+- `_check_cache` (line 143): Serve a public representation with the same validators on miss and hit.
+- `_fetch_and_cache` (line 159): Fetch one raw origin response with upload and buffering limits.
+- `_prepare_response` (line 187): Transform only explicitly public responses and preserve repeated headers.
+- `close` (line 206): Release upstream pooled connections on shutdown.
 
 ## booster/proxy_transport.py
 
@@ -214,22 +305,24 @@ Generated with `python refresh_docs.py`.
 
 ## booster/server.py
 
-- `lifespan` (line 26): Close pooled upstream connections when the gateway stops.
-- `serve_dashboard` (line 46): Serve the management and telemetry dashboard.
-- `get_stats` (line 53): Return live telemetry metrics and cache status.
-- `check_update_api` (line 64): Force an active check for available updates.
-- `apply_update_api` (line 71): Manually apply an available patch or report instructions.
-- `set_target` (line 79): Update target website URL for the accelerator.
-- `clear_cache` (line 92): Flush in-memory cache and reset telemetry.
-- `is_port_open` (line 101): Quickly check if a local port has an active listening server.
-- `detect_local` (line 109): Scan common development ports for running applications.
-- `find_local_target` (line 114): Find a development server with concurrent bounded loopback probes.
-- `gateway_redirect` (line 127): Keep old gateway links working on the isolated upstream origin.
-- `proxy_gateway` (line 136): Proxy requests through the caching and optimization engine.
-- `launch_browser` (line 141): Open user browser to the dashboard.
-- `main` (line 146): Launch the local dashboard and acceleration gateway.
-- `serve_local` (line 159): Run dashboard and gateway on separate origins with shared lifecycle.
-- `stop_servers` (line 171): Stop both origins together on a terminal interrupt or termination.
+- `lifespan` (line 28): Close pooled upstream connections when the gateway stops.
+- `serve_dashboard` (line 50): Serve the management and telemetry dashboard.
+- `get_stats` (line 57): Return live telemetry metrics and cache status.
+- `check_update_api` (line 69): Force an active check for available updates.
+- `apply_update_api` (line 76): Manually apply an available patch or report instructions.
+- `set_target` (line 83): Update target website URL for the accelerator.
+- `_track_background_task` (line 95): Retain a task reference until completion and log unexpected failures.
+- `clear_cache` (line 110): Flush in-memory cache and reset telemetry.
+- `is_port_open` (line 119): Quickly check if a local port has an active listening server.
+- `detect_local` (line 127): Scan common development ports for running applications.
+- `find_local_target` (line 132): Find a development server with concurrent bounded loopback probes.
+- `gateway_redirect` (line 145): Keep old gateway links working on the isolated upstream origin.
+- `proxy_gateway` (line 154): Proxy requests through the caching and optimization engine.
+- `launch_browser` (line 159): Open user browser to the dashboard.
+- `main` (line 164): Launch the local dashboard and acceleration gateway.
+- `serve_local` (line 177): Run dashboard and gateway on separate origins with shared lifecycle.
+- `_done` (line 99): Internal implementation.
+- `stop_servers` (line 189): Stop both origins together on a terminal interrupt or termination.
 
 ## booster/site_config.py
 
@@ -245,6 +338,17 @@ Generated with `python refresh_docs.py`.
 - `from_file` (line 60): Read a configuration from a JSON file.
 - `cache_policy` (line 67): Build the route policy for this site.
 - `attach_options` (line 71): Build the keyword arguments for the engine attach call.
+
+## booster/state_store.py
+
+- `SQLiteStateStore` (line 12): Persist Booster snapshots and invalidation records in WAL-mode SQLite.
+- `__init__` (line 15): Initialize the SQLite state store with WAL journaling and busy timeout.
+- `_connect` (line 21): Open a configured SQLite connection with WAL mode and busy timeout.
+- `_init_schema` (line 29): Create indexed operational tables if missing.
+- `save_snapshot` (line 51): Persist a redacted status snapshot without keys, paths, or payloads.
+- `record_invalidation` (line 71): Record one cache invalidation event scope.
+- `recent_invalidations` (line 79): Return recent invalidation scopes ordered newest-first.
+- `check_integrity` (line 89): Verify database health using PRAGMA quick_check.
 
 ## booster/telemetry.py
 
@@ -358,12 +462,12 @@ Generated with `python refresh_docs.py`.
 
 ## booster-node/src/engine-types.ts
 
-- `BoosterOptions` (line 9): TypeScript declaration.
-- `BoosterMiddleware` (line 25): TypeScript declaration.
-- `status` (line 28): Return an operator snapshot without cache keys, payloads or request data.
-- `EngineCounters` (line 30): TypeScript declaration.
-- `EngineState` (line 35): TypeScript declaration.
-- `ResponseContext` (line 45): TypeScript declaration.
+- `BoosterOptions` (line 8): TypeScript declaration.
+- `BoosterMiddleware` (line 26): TypeScript declaration.
+- `status` (line 29): Return an operator snapshot without cache keys, payloads or request data.
+- `EngineCounters` (line 31): TypeScript declaration.
+- `EngineState` (line 36): TypeScript declaration.
+- `ResponseContext` (line 48): TypeScript declaration.
 
 ## booster-node/src/file-bus-lock.ts
 
@@ -376,12 +480,11 @@ Generated with `python refresh_docs.py`.
 
 ## booster-node/src/index.ts
 
-- `isStaticAsset` (line 31): Classify assets for callers; extensions never override credential privacy.
-- `trackMutation` (line 38): Clear before/after mutations and invalidate older in-flight capture contexts.
-- `invalidate` (line 44): TypeScript declaration.
-- `applyPendingInvalidations` (line 50): Apply the invalidation notices published by the other workers.
-- `bypassReason` (line 59): Record why this request may not use the shared cache.
-- `booster` (line 68): Construct one bounded engine while preserving the existing middleware API.
+- `isStaticAsset` (line 35): Classify assets for callers; extensions never override credential privacy.
+- `trackMutation` (line 42): Clear before/after mutations and invalidate older in-flight capture contexts.
+- `invalidate` (line 46): TypeScript declaration.
+- `bypassReason` (line 52): Record why this request may not use the shared cache.
+- `booster` (line 61): Construct one bounded engine via WorkingManager while preserving the existing API.
 
 ## booster-node/src/initializer.ts
 
@@ -410,6 +513,17 @@ Generated with `python refresh_docs.py`.
 - `drain` (line 70): Read the notices written since the last drain.
 - `close` (line 88): Retain the lifecycle API; each operation now closes its own file handle.
 
+## booster-node/src/manager.ts
+
+- `WorkingManager` (line 15): Coordinate modular plugins, invalidations, and telemetry for booster-node.
+- `constructor` (line 19): TypeScript declaration.
+- `addHook` (line 50): Attach an optional lifecycle hook plugin.
+- `syncInvalidations` (line 55): Drain peer invalidation notices and apply them to the active cache plugin.
+- `invalidate` (line 65): Invalidate local cache, advance generation, publish notice, and notify hooks.
+- `notifyStore` (line 74): Notify registered hooks when a response enters the cache.
+- `notifyInvalidate` (line 79): Notify registered hooks on cache invalidation.
+- `status` (line 84): Return a safe operator snapshot including active plugins.
+
 ## booster-node/src/minifier.ts
 
 - `minifyHTML` (line 5): Preserve formatting and quoted content; use a frontend build tool for HTML.
@@ -417,6 +531,28 @@ Generated with `python refresh_docs.py`.
 - `minifyJSON` (line 15): Remove whitespace outside JSON strings without rounding numbers or rewriting keys.
 - `FastMinifier` (line 25): TypeScript declaration.
 - `minify` (line 26): TypeScript declaration.
+
+## booster-node/src/plugins.ts
+
+- `CachePlugin` (line 5): TypeScript declaration.
+- `makeKey` (line 11): TypeScript declaration.
+- `get` (line 12): TypeScript declaration.
+- `set` (line 13): TypeScript declaration.
+- `delete` (line 15): TypeScript declaration.
+- `invalidatePrefix` (line 16): TypeScript declaration.
+- `clear` (line 17): TypeScript declaration.
+- `CompressorPlugin` (line 20): TypeScript declaration.
+- `compress` (line 22): TypeScript declaration.
+- `MinifierPlugin` (line 25): TypeScript declaration.
+- `minify` (line 26): TypeScript declaration.
+- `BoosterHookPlugin` (line 29): TypeScript declaration.
+- `PluginRegistry` (line 40): Lightweight registry for swappable Node engine plugins and lifecycle hooks.
+- `constructor` (line 44): TypeScript declaration.
+- `register` (line 50): Register or swap a plugin implementation for a core role.
+- `addHook` (line 65): Attach a named lifecycle hook plugin, replacing any duplicate name.
+- `removeHook` (line 73): Detach a lifecycle hook plugin by name.
+- `hooks` (line 80): Return registered lifecycle hooks in execution order.
+- `listPlugins` (line 85): Expose active plugin names without leaking configuration or request data.
 
 ## booster-node/src/policy.ts
 
@@ -442,10 +578,10 @@ Generated with `python refresh_docs.py`.
 - `varyEncoding` (line 31): TypeScript declaration.
 - `storeBody` (line 41): Store immutable origin bytes only while the request's mutation epoch matches.
 - `edgePolicy` (line 58): TypeScript declaration.
-- `serveCached` (line 64): Replay validators and security headers, including body-free conditional hits.
-- `edgePolicy` (line 72): TypeScript declaration.
-- `interceptResponse` (line 87): Preserve stream/callback behavior without retaining any streamed chunks.
-- `guardExplicitHeaders` (line 91): TypeScript declaration.
+- `serveCached` (line 67): Replay validators and security headers, including body-free conditional hits.
+- `edgePolicy` (line 75): TypeScript declaration.
+- `interceptResponse` (line 90): Preserve stream/callback behavior without retaining any streamed chunks.
+- `guardExplicitHeaders` (line 94): TypeScript declaration.
 
 ## booster-node/src/site-config.ts
 
@@ -461,7 +597,7 @@ Generated with `python refresh_docs.py`.
 ## booster-node/src/status.ts
 
 - `StatusSnapshot` (line 6): TypeScript declaration.
-- `buildStatus` (line 25): Build the snapshot for one running engine.
+- `buildStatus` (line 26): Build the snapshot for one running engine.
 
 ```mermaid
 graph TD
@@ -472,42 +608,51 @@ graph TD
   __init__ --> compressor
   __init__ --> django_support
   __init__ --> invalidation
+  __init__ --> manager
   __init__ --> minifier
+  __init__ --> plugins
   __init__ --> proxy
   __init__ --> site_config
+  __init__ --> state_store
   __init__ --> telemetry
   asgi_response --> bypass
   asgi_response --> http_policy
   booster --> asgi_response
   booster --> bypass
-  booster --> cache
   booster --> cache_policy
-  booster --> compressor
   booster --> http_policy
   booster --> invalidation
-  booster --> minifier
-  booster --> telemetry
+  booster --> manager
+  booster --> plugins
   cli --> doctor
   cli --> initializer
   cli --> measurement
   cli --> server
-  django_support --> cache
-  django_support --> compressor
+  django_support --> bypass
+  django_support --> cache_policy
   django_support --> http_policy
-  django_support --> minifier
-  django_support --> telemetry
+  django_support --> invalidation
+  django_support --> manager
+  django_support --> plugins
   invalidation --> file_bus_lock
   local_security --> asgi_response
+  manager --> bypass
+  manager --> cache
+  manager --> cache_policy
+  manager --> compressor
+  manager --> invalidation
+  manager --> minifier
+  manager --> plugins
+  manager --> state_store
+  manager --> telemetry
   measurement --> http_policy
   proxy --> asgi_response
-  proxy --> cache
-  proxy --> compressor
   proxy --> http_policy
   proxy --> invalidation
   proxy --> local_security
-  proxy --> minifier
+  proxy --> manager
+  proxy --> plugins
   proxy --> proxy_transport
-  proxy --> telemetry
   proxy_transport --> http_policy
   run --> server
   server --> cdn

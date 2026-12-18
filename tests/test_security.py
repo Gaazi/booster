@@ -1,14 +1,13 @@
 """Regression tests for privacy boundaries and bounded public caching."""
 
 from __future__ import annotations
-from typing import Any, Callable, AsyncIterator, Iterator
+from typing import Any, Callable
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi import FastAPI
-from starlette.requests import Request
 from starlette.responses import Response
 from starlette.testclient import TestClient
 
